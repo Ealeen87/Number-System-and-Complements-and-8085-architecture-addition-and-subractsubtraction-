@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8085 Assembly Simulator – C.K. Pithawala</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== SHARED ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== PAGE MANAGEMENT ===== */
+  #theory-page, #sim-page { width: 100%; min-height: 100vh; }
+  #sim-page { display: none; }
+
+  /* ===== THEORY PAGE – LIGHT ACADEMIC THEME ===== */
+  #theory-page {
+    background: #f5f0e8;
+    color: #1a1a2e;
+    position: relative;
+  }
+
+  #theory-page::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .theory-container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+  }
+
+  .theory-header {
+    text-align: center;
+    padding-bottom: 28px;
+    margin-bottom: 32px;
+    border-bottom: 2px solid #c9b99a;
+  }
+
+  .theory-college {
+    font-size: 11px;
+    font-weight: 700;
+    color: #8b6f47;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .theory-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 900;
+    color: #1a3a6e;
+    letter-spacing: 4px;
+    margin-bottom: 6px;
+  }
+
+  .theory-subtitle {
+    font-size: 13px;
+    color: #7a6a55;
+    letter-spacing: 2px;
+  }
+
+  /* Section cards */
+  .theory-section {
+    background: #fff;
+    border: 1px solid #ddd4c0;
+    border-radius: 8px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .theory-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #1a3a6e, #2e7dd4, #1a3a6e);
+  }
+
+  .theory-section h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a3a6e;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .theory-section h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #ddd4c0;
+  }
+
+  .theory-section p {
+    font-size: 15px;
+    line-height: 1.75;
+    color: #2c2c3e;
+    margin-bottom: 12px;
+  }
+
+  .theory-section p:last-child { margin-bottom: 0; }
+
+  /* Arch diagram */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .arch-block {
+    background: #f0f4ff;
+    border: 1px solid #b8cef0;
+    border-radius: 6px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .arch-block .arch-icon {
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+
+  .arch-block .arch-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: #1a3a6e;
+    letter-spacing: 1px;
+  }
+
+  .arch-block .arch-desc {
+    font-size: 12px;
+    color: #5a6a8a;
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  /* Register table */
+  .reg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 12px 0;
+  }
+
+  .reg-table th {
+    background: #1a3a6e;
+    color: #fff;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+
+  .reg-table td {
+    border: 1px solid #ddd4c0;
+    padding: 9px 12px;
+    color: #2c2c3e;
+    vertical-align: top;
+  }
+
+  .reg-table tr:nth-child(even) td { background: #f9f6f0; }
+
+  .reg-name {
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: bold;
+    color: #1a3a6e;
+    font-size: 15px;
+  }
+
+  /* Instruction table */
+  .instr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 12px 0;
+  }
+
+  .instr-table th {
+    background: #8b4513;
+    color: #fff;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+
+  .instr-table td {
+    border: 1px solid #ddd4c0;
+    padding: 9px 12px;
+    color: #2c2c3e;
+  }
+
+  .instr-table tr:nth-child(even) td { background: #f9f6f0; }
+
+  .mnemonic {
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: bold;
+    color: #8b4513;
+  }
+
+  /* Flag table */
+  .flag-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 12px 0;
+  }
+
+  .flag-table th {
+    background: #2e7a4a;
+    color: #fff;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+
+  .flag-table td {
+    border: 1px solid #ddd4c0;
+    padding: 9px 12px;
+    color: #2c2c3e;
+  }
+
+  .flag-table tr:nth-child(even) td { background: #f9f6f0; }
+
+  .flag-name-cell {
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: bold;
+    color: #2e7a4a;
+  }
+
+  /* Code block */
+  .code-block {
+    background: #1a1a2e;
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+    margin: 12px 0;
+    overflow-x: auto;
+  }
+
+  .code-addr { color: #7a9fd4; }
+  .code-mnem { color: #ff9555; font-weight: bold; }
+  .code-oper { color: #5dde8c; }
+  .code-comm { color: #4a6a9a; font-size: 12px; }
+
+  /* Call to action */
+  .cta-section {
+    text-align: center;
+    margin-top: 36px;
+    padding: 36px;
+    background: linear-gradient(135deg, #1a3a6e 0%, #2e5faa 100%);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .cta-section h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .cta-section p {
+    color: rgba(255,255,255,0.75);
+    font-size: 14px;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .sim-launch-btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    padding: 16px 48px;
+    background: #fff;
+    color: #1a3a6e;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-transform: uppercase;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+
+  .sim-launch-btn:hover {
+    background: #e8f0ff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+
+  .sim-launch-btn:active { transform: translateY(0); }
+
+  .pulse-ring {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+    animation: pulse-ring 3s ease-out infinite;
+    pointer-events: none;
+  }
+
+  .pulse-ring:nth-child(2) { animation-delay: 1s; }
+  .pulse-ring:nth-child(3) { animation-delay: 2s; }
+
+  @keyframes pulse-ring {
+    0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.4; }
+    100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+  }
+
+  /* ===== SIMULATOR PAGE – LIGHT THEME ===== */
+  :root {
+    --bg: #f0f4fa;
+    --panel: #ffffff;
+    --border: #c5d5e8;
+    --accent: #1a6db5;
+    --accent2: #d4500a;
+    --accent3: #1a8a40;
+    --text: #1a2a3a;
+    --muted: #7090b0;
+    --reg-bg: #eef4fb;
+  }
+
+  #sim-page {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  #sim-page::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(26,109,181,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(26,109,181,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .sim-container {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .sim-header {
+    text-align: center;
+    padding: 20px 0 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .back-btn {
+    position: absolute;
+    left: 20px;
+    top: 28px;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+
+  .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .college-name {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .sim-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-shadow: 0 2px 8px rgba(26,109,181,0.15);
+  }
+
+  .sim-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  .sim-grid {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .register-grid { display: grid; gap: 8px; }
+  .reg-row { display: flex; align-items: center; gap: 8px; }
+
+  .reg-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent2);
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .reg-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    color: var(--accent3);
+    background: var(--reg-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 10px;
+    flex: 1;
+    text-align: center;
+    transition: all 0.3s;
+    letter-spacing: 2px;
+  }
+
+  .reg-display.changed {
+    border-color: var(--accent3);
+    background: rgba(26,138,64,0.08);
+    box-shadow: 0 0 10px rgba(26,138,64,0.2);
+    animation: flash 0.5s ease;
+  }
+
+  @keyframes flash {
+    0% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  .reg-pair-label {
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  .flags-section { margin-top: 14px; }
+  .flags-row { display: flex; gap: 6px; margin-top: 8px; }
+  .flag-box { flex: 1; text-align: center; }
+
+  .flag-name-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .flag-val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    font-weight: bold;
+    background: var(--reg-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px;
+    transition: all 0.3s;
+    color: var(--muted);
+  }
+
+  .flag-val.set {
+    color: var(--accent2);
+    border-color: var(--accent2);
+    background: rgba(212,80,10,0.08);
+    box-shadow: 0 0 8px rgba(212,80,10,0.2);
+    animation: flash 0.5s ease;
+  }
+
+  .input-section { margin-bottom: 16px; }
+
+  .op-select-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+
+  .op-btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 8px 18px;
+    border: 1px solid var(--border);
+    background: var(--reg-bg);
+    color: var(--muted);
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+
+  .op-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .op-btn.active-add {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(26,109,181,0.08);
+    box-shadow: 0 0 8px rgba(26,109,181,0.15);
+  }
+
+  .op-btn.active-sub {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(212,80,10,0.08);
+    box-shadow: 0 0 8px rgba(212,80,10,0.15);
+  }
+
+  .num-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .input-group label {
+    display: block;
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+  }
+
+  .input-group input {
+    width: 100%;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    color: var(--accent3);
+    background: var(--reg-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 2px;
+  }
+
+  .input-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(26,109,181,0.12);
+  }
+
+  .format-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+
+  .format-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  .fmt-btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    background: var(--reg-bg);
+    color: var(--muted);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .fmt-btn.active {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(26,138,64,0.08);
+  }
+
+  .execute-btn {
+    width: 100%;
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    padding: 12px;
+    border: 1px solid var(--accent);
+    background: rgba(26,109,181,0.07);
+    color: var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .execute-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(26,109,181,0.12), transparent);
+    transition: left 0.4s;
+  }
+
+  .execute-btn:hover::before { left: 100%; }
+
+  .execute-btn:hover {
+    background: rgba(26,109,181,0.14);
+    box-shadow: 0 0 16px rgba(26,109,181,0.2);
+    transform: translateY(-1px);
+  }
+
+  .execute-btn.sub-mode {
+    border-color: var(--accent2);
+    background: rgba(212,80,10,0.06);
+    color: var(--accent2);
+  }
+
+  .execute-btn.sub-mode:hover {
+    background: rgba(212,80,10,0.12);
+    box-shadow: 0 0 16px rgba(212,80,10,0.2);
+  }
+
+  .asm-code {
+    background: var(--reg-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    margin-bottom: 16px;
+    min-height: 120px;
+  }
+
+  .asm-line {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 2px 4px;
+    border-radius: 3px;
+    transition: background 0.2s;
+  }
+
+  .asm-line.executing {
+    background: rgba(26,109,181,0.07);
+    border-left: 2px solid var(--accent);
+    padding-left: 8px;
+  }
+
+  .asm-addr { color: var(--muted); font-size: 11px; width: 45px; flex-shrink: 0; }
+  .asm-mnemonic { color: var(--accent2); font-weight: bold; width: 50px; flex-shrink: 0; }
+  .asm-operand { color: var(--accent3); }
+  .asm-comment { color: #a0b8d0; font-size: 11px; margin-left: auto; }
+
+  .step-controls { display: flex; gap: 8px; margin-bottom: 12px; }
+
+  .step-btn {
+    flex: 1;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid;
+  }
+
+  .step-btn.next-btn {
+    border-color: var(--accent3);
+    background: rgba(26,138,64,0.06);
+    color: var(--accent3);
+  }
+
+  .step-btn.next-btn:hover {
+    background: rgba(26,138,64,0.12);
+    box-shadow: 0 0 8px rgba(26,138,64,0.15);
+  }
+
+  .step-btn.reset-btn {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .step-btn.reset-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .result-box {
+    background: var(--reg-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .result-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+
+  .result-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--accent3);
+    transition: all 0.4s;
+    letter-spacing: 4px;
+  }
+
+  .result-value.error { color: #cc2222; font-size: 14px; }
+
+  .result-multi { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+
+  .result-chip {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: #fff;
+  }
+
+  .result-chip span { color: var(--accent); margin-left: 4px; }
+
+  .log-area {
+    background: #1a1a2e;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    height: 80px;
+    overflow-y: auto;
+    margin-top: 12px;
+  }
+
+  .log-line { line-height: 1.7; color: #8899aa; }
+  .log-line.ok { color: #3ac060; }
+  .log-line.err { color: #cc4444; }
+  .log-line.info { color: #5599dd; }
+
+  .pc-arrow {
+    width: 8px; height: 8px;
+    border-right: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(-45deg);
+    display: inline-block;
+    transition: opacity 0.3s;
+    opacity: 0;
+    margin-right: 4px;
+  }
+
+  .pc-arrow.visible { opacity: 1; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--reg-bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  @media (max-width: 700px) {
+    .sim-grid { grid-template-columns: 1fr; }
+    .sim-title { font-size: 18px; }
+    .arch-grid { grid-template-columns: 1fr 1fr; }
+    .back-btn { position: static; margin-bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =============================== THEORY PAGE =============================== -->
+<div id="theory-page">
+  <div class="theory-container">
+
+    <div class="theory-header">
+      <div class="theory-college">C.K. Pithawala College of Engineering &amp; Technology</div>
+      <div class="theory-title">8085 MICROPROCESSOR</div>
+      <div class="theory-subtitle">THEORY &amp; CONCEPTS · ADDITION &amp; SUBTRACTION</div>
+    </div>
+
+    <!-- Introduction -->
+    <div class="theory-section">
+      <h2>Introduction to 8085</h2>
+      <p>The <strong>Intel 8085</strong> is an 8-bit microprocessor introduced in 1976. It is one of the most widely studied processors for understanding fundamental microprocessor architecture, instruction sets, and assembly language programming. The "85" in its name comes from the fact that it requires only a +5V power supply.</p>
+      <p>The 8085 features a <strong>multiplexed address/data bus</strong>, meaning the lower 8 bits of the 16-bit address bus are shared with the 8-bit data bus. It has 74 instructions and operates at clock speeds up to 3 MHz in its original form.</p>
+    </div>
+
+    <!-- Architecture -->
+    <div class="theory-section">
+      <h2>Internal Architecture</h2>
+      <p>The 8085 consists of several functional blocks that work together to execute instructions:</p>
+      <div class="arch-grid">
+        <div class="arch-block">
+          <div class="arch-icon">⚙️</div>
+          <div class="arch-name">ALU</div>
+          <div class="arch-desc">Performs arithmetic & logic operations on 8-bit data</div>
+        </div>
+        <div class="arch-block">
+          <div class="arch-icon">📦</div>
+          <div class="arch-name">Registers</div>
+          <div class="arch-desc">A, B, C, D, E, H, L — 8-bit general purpose registers</div>
+        </div>
+        <div class="arch-block">
+          <div class="arch-icon">🚦</div>
+          <div class="arch-name">Flag Register</div>
+          <div class="arch-desc">S, Z, AC, P, CY — status bits after each operation</div>
+        </div>
+        <div class="arch-block">
+          <div class="arch-icon">🖥️</div>
+          <div class="arch-name">PC &amp; SP</div>
+          <div class="arch-desc">16-bit program counter and stack pointer</div>
+        </div>
+        <div class="arch-block">
+          <div class="arch-icon">🔄</div>
+          <div class="arch-name">Control Unit</div>
+          <div class="arch-desc">Decodes instructions and generates control signals</div>
+        </div>
+        <div class="arch-block">
+          <div class="arch-icon">🔗</div>
+          <div class="arch-name">Bus Interface</div>
+          <div class="arch-desc">16-bit address bus, 8-bit data bus (AD0–AD7 multiplexed)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Registers -->
+    <div class="theory-section">
+      <h2>Register Set</h2>
+      <p>The 8085 has six general-purpose 8-bit registers and two 16-bit special-purpose registers:</p>
+      <table class="reg-table">
+        <thead>
+          <tr><th>Register</th><th>Size</th><th>Pair</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="reg-name">A</span></td><td>8-bit</td><td>Accumulator</td><td>Main register for all ALU operations; results are stored here</td></tr>
+          <tr><td><span class="reg-name">B, C</span></td><td>8-bit each</td><td>BC pair (16-bit)</td><td>General purpose; B used as operand in this experiment</td></tr>
+          <tr><td><span class="reg-name">D, E</span></td><td>8-bit each</td><td>DE pair (16-bit)</td><td>General purpose; often used for memory address storage</td></tr>
+          <tr><td><span class="reg-name">H, L</span></td><td>8-bit each</td><td>HL pair (16-bit)</td><td>Memory pointer pair; HL points to a memory address</td></tr>
+          <tr><td><span class="reg-name">PC</span></td><td>16-bit</td><td>—</td><td>Program Counter — holds address of next instruction</td></tr>
+          <tr><td><span class="reg-name">SP</span></td><td>16-bit</td><td>—</td><td>Stack Pointer — points to top of stack in memory</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Flag Register -->
+    <div class="theory-section">
+      <h2>Flag Register</h2>
+      <p>After every arithmetic or logical operation, the 8085 updates a set of condition flags stored in the <strong>Flag Register (F)</strong>. These flags determine the outcome of conditional branch instructions:</p>
+      <table class="flag-table">
+        <thead>
+          <tr><th>Flag</th><th>Name</th><th>Set When…</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="flag-name-cell">S</span></td><td>Sign</td><td>Result is negative (bit 7 = 1), indicating a 2's complement negative number</td></tr>
+          <tr><td><span class="flag-name-cell">Z</span></td><td>Zero</td><td>Result is zero (all 8 bits = 0)</td></tr>
+          <tr><td><span class="flag-name-cell">AC</span></td><td>Auxiliary Carry</td><td>Carry generated from bit 3 to bit 4 (used in BCD operations)</td></tr>
+          <tr><td><span class="flag-name-cell">P</span></td><td>Parity</td><td>Result has an even number of 1-bits (even parity)</td></tr>
+          <tr><td><span class="flag-name-cell">CY</span></td><td>Carry</td><td>Carry out from bit 7 (overflow in addition, borrow in subtraction)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Instructions Used -->
+    <div class="theory-section">
+      <h2>Instructions Used in This Experiment</h2>
+      <p>The following 8085 instructions are used to perform 8-bit addition and subtraction:</p>
+      <table class="instr-table">
+        <thead>
+          <tr><th>Mnemonic</th><th>Operation</th><th>Bytes</th><th>Flags Affected</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="mnemonic">MVI r, data</span></td>
+            <td>Move immediate data into register r<br><em>r ← data (8-bit)</em></td>
+            <td>2</td>
+            <td>None</td>
+          </tr>
+          <tr>
+            <td><span class="mnemonic">MOV r1, r2</span></td>
+            <td>Copy contents of r2 into r1<br><em>r1 ← r2</em></td>
+            <td>1</td>
+            <td>None</td>
+          </tr>
+          <tr>
+            <td><span class="mnemonic">ADD r</span></td>
+            <td>Add register r to Accumulator<br><em>A ← A + r</em></td>
+            <td>1</td>
+            <td>S, Z, AC, P, CY</td>
+          </tr>
+          <tr>
+            <td><span class="mnemonic">SUB r</span></td>
+            <td>Subtract register r from Accumulator<br><em>A ← A − r</em></td>
+            <td>1</td>
+            <td>S, Z, AC, P, CY</td>
+          </tr>
+          <tr>
+            <td><span class="mnemonic">HLT</span></td>
+            <td>Halt execution. CPU stops processing until reset or interrupt</td>
+            <td>1</td>
+            <td>None</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Sample Program -->
+    <div class="theory-section">
+      <h2>Sample Assembly Program (Addition)</h2>
+      <p>The following program adds two 8-bit numbers stored in registers B and C. The result is stored in the Accumulator (A):</p>
+      <div class="code-block">
+        <div><span class="code-addr">2000H</span>&nbsp;&nbsp;<span class="code-mnem">MVI</span>&nbsp;<span class="code-oper">B, 1AH</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comm">; Load operand 1 (26 decimal) into B</span></div>
+        <div><span class="code-addr">2002H</span>&nbsp;&nbsp;<span class="code-mnem">MVI</span>&nbsp;<span class="code-oper">C, 0EH</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comm">; Load operand 2 (14 decimal) into C</span></div>
+        <div><span class="code-addr">2004H</span>&nbsp;&nbsp;<span class="code-mnem">MOV</span>&nbsp;<span class="code-oper">A, B</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comm">; Copy B to Accumulator (A ← B)</span></div>
+        <div><span class="code-addr">2005H</span>&nbsp;&nbsp;<span class="code-mnem">ADD</span>&nbsp;<span class="code-oper">C</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comm">; Add C to A  →  A = 1AH + 0EH = 28H</span></div>
+        <div><span class="code-addr">2006H</span>&nbsp;&nbsp;<span class="code-mnem">HLT</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comm">; Halt program</span></div>
+      </div>
+      <p>The result <strong>28H (40 decimal)</strong> is stored in the Accumulator register after execution. The Carry flag (CY) is set only if the sum exceeds FFH (255 decimal).</p>
+
+      <p style="margin-top:16px;"><strong>For Subtraction (SUB C)</strong> — the same program replaces <code style="font-family:'Share Tech Mono',monospace; background:#eef4fb; padding:2px 6px; border-radius:3px; color:#d4500a;">ADD C</code> at address 2005H with <code style="font-family:'Share Tech Mono',monospace; background:#eef4fb; padding:2px 6px; border-radius:3px; color:#d4500a;">SUB C</code>. If the result is negative, the Carry flag is set (borrow) and the result is in 2's complement form.</p>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-section">
+      <div class="pulse-ring"></div>
+      <div class="pulse-ring"></div>
+      <div class="pulse-ring"></div>
+      <h3>READY TO SIMULATE?</h3>
+      <p>Open the interactive 8085 simulator and perform ADD / SUB operations step-by-step</p>
+      <button class="sim-launch-btn" onclick="openSimulator()">▶ LAUNCH SIMULATOR</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- =============================== SIMULATOR PAGE =============================== -->
+<div id="sim-page">
+  <div class="sim-container">
+    <header class="sim-header" style="position:relative;">
+      <button class="back-btn" onclick="openTheory()">← THEORY</button>
+      <div class="college-name">C.K. Pithawala College of Engineering &amp; Technology</div>
+      <div class="sim-title">8085 SIMULATOR</div>
+      <div class="sim-subtitle">ADDITION &amp; SUBTRACTION · ASSEMBLY LANGUAGE</div>
+    </header>
+
+    <div class="sim-grid">
+      <!-- Left: Registers & Flags -->
+      <div>
+        <div class="panel">
+          <div class="panel-title">Registers</div>
+          <div class="register-grid">
+            <div class="reg-row">
+              <span class="reg-label">A</span>
+              <div class="reg-display" id="reg-A">00H</div>
+            </div>
+            <div class="reg-pair-label">Accumulator</div>
+
+            <div class="reg-row" style="margin-top:6px">
+              <span class="reg-label">B</span>
+              <div class="reg-display" id="reg-B">00H</div>
+              <span class="reg-label">C</span>
+              <div class="reg-display" id="reg-C">00H</div>
+            </div>
+            <div class="reg-pair-label">BC Pair</div>
+
+            <div class="reg-row" style="margin-top:4px">
+              <span class="reg-label">D</span>
+              <div class="reg-display" id="reg-D">00H</div>
+              <span class="reg-label">E</span>
+              <div class="reg-display" id="reg-E">00H</div>
+            </div>
+            <div class="reg-pair-label">DE Pair</div>
+
+            <div class="reg-row" style="margin-top:4px">
+              <span class="reg-label">H</span>
+              <div class="reg-display" id="reg-H">00H</div>
+              <span class="reg-label">L</span>
+              <div class="reg-display" id="reg-L">00H</div>
+            </div>
+            <div class="reg-pair-label">HL Pair</div>
+
+            <div class="reg-row" style="margin-top:6px">
+              <span class="reg-label" style="font-size:9px">PC</span>
+              <div class="reg-display" id="reg-PC" style="font-size:12px">2000H</div>
+            </div>
+            <div class="reg-row">
+              <span class="reg-label" style="font-size:9px">SP</span>
+              <div class="reg-display" id="reg-SP" style="font-size:12px">FF00H</div>
+            </div>
+          </div>
+
+          <div class="flags-section">
+            <div class="panel-title" style="font-size:9px; margin-top:6px">Flag Register</div>
+            <div class="flags-row">
+              <div class="flag-box">
+                <div class="flag-name-label">S</div>
+                <div class="flag-val" id="flag-S">0</div>
+              </div>
+              <div class="flag-box">
+                <div class="flag-name-label">Z</div>
+                <div class="flag-val" id="flag-Z">0</div>
+              </div>
+              <div class="flag-box">
+                <div class="flag-name-label">AC</div>
+                <div class="flag-val" id="flag-AC">0</div>
+              </div>
+              <div class="flag-box">
+                <div class="flag-name-label">P</div>
+                <div class="flag-val" id="flag-P">0</div>
+              </div>
+              <div class="flag-box">
+                <div class="flag-name-label">CY</div>
+                <div class="flag-val" id="flag-CY">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Control & Output -->
+      <div style="display:flex; flex-direction:column; gap:14px;">
+
+        <div class="panel">
+          <div class="panel-title">Operation</div>
+          <div class="input-section">
+            <div class="op-select-row">
+              <button class="op-btn active-add" id="btn-add" onclick="setOp('ADD')">ADD</button>
+              <button class="op-btn" id="btn-sub" onclick="setOp('SUB')">SUB</button>
+              <div style="margin-left:auto; font-family:'Orbitron',monospace; font-size:10px; color:var(--muted)">INPUT FORMAT:</div>
+            </div>
+
+            <div class="format-row">
+              <span class="format-label">BASE:</span>
+              <button class="fmt-btn active" id="fmt-hex" onclick="setFmt('HEX')">HEX</button>
+              <button class="fmt-btn" id="fmt-dec" onclick="setFmt('DEC')">DEC</button>
+              <button class="fmt-btn" id="fmt-bin" onclick="setFmt('BIN')">BIN</button>
+            </div>
+
+            <div class="num-inputs">
+              <div class="input-group">
+                <label>OPERAND 1 → REG B</label>
+                <input type="text" id="inp-a" value="1A" placeholder="e.g. 1A" maxlength="8" oninput="updatePreview()">
+              </div>
+              <div class="input-group">
+                <label>OPERAND 2 → REG C</label>
+                <input type="text" id="inp-b" value="0E" placeholder="e.g. 0E" maxlength="8" oninput="updatePreview()">
+              </div>
+            </div>
+
+            <button class="execute-btn" id="exec-btn" onclick="runFull()">▶ EXECUTE ADD</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Assembly Code</div>
+          <div class="asm-code" id="asm-display">
+            <div style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">— Enter values and press EXECUTE —</div>
+          </div>
+
+          <div class="step-controls">
+            <button class="step-btn next-btn" onclick="stepNext()">⏭ STEP</button>
+            <button class="step-btn reset-btn" onclick="resetSim()">↺ RESET</button>
+          </div>
+
+          <div class="result-box" id="result-box">
+            <div class="result-label">ACCUMULATOR RESULT</div>
+            <div class="result-value" id="result-val">--</div>
+            <div class="result-multi" id="result-multi" style="display:none">
+              <div class="result-chip">DEC <span id="res-dec">--</span></div>
+              <div class="result-chip">HEX <span id="res-hex">--</span></div>
+              <div class="result-chip">BIN <span id="res-bin">--</span></div>
+            </div>
+          </div>
+
+          <div class="log-area" id="log-area">
+            <div class="log-line info">&gt; 8085 Simulator Ready.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== PAGE NAVIGATION =====
+  function openSimulator() {
+    document.getElementById('theory-page').style.display = 'none';
+    document.getElementById('sim-page').style.display = 'block';
+    resetSim();
+    updatePreview();
+  }
+
+  function openTheory() {
+    document.getElementById('sim-page').style.display = 'none';
+    document.getElementById('theory-page').style.display = 'block';
+  }
+
+  // ===== SIMULATOR LOGIC =====
+  let currentOp = 'ADD';
+  let currentFmt = 'HEX';
+  let instructions = [];
+  let currentStep = 0;
+  let registers = { A:0, B:0, C:0, D:0, E:0, H:0, L:0, PC:0x2000, SP:0xFF00 };
+  let flags = { S:0, Z:0, AC:0, P:0, CY:0 };
+  let simRunning = false;
+
+  function setOp(op) {
+    currentOp = op;
+    document.getElementById('btn-add').className = 'op-btn' + (op==='ADD' ? ' active-add' : '');
+    document.getElementById('btn-sub').className = 'op-btn' + (op==='SUB' ? ' active-sub' : '');
+    document.getElementById('exec-btn').className = 'execute-btn' + (op==='SUB' ? ' sub-mode' : '');
+    document.getElementById('exec-btn').textContent = op==='ADD' ? '▶ EXECUTE ADD' : '▶ EXECUTE SUB';
+    updatePreview();
+  }
+
+  function setFmt(fmt) {
+    currentFmt = fmt;
+    ['HEX','DEC','BIN'].forEach(f => {
+      document.getElementById('fmt-' + f.toLowerCase()).className = 'fmt-btn' + (f===fmt ? ' active' : '');
+    });
+    document.getElementById('inp-a').value = '';
+    document.getElementById('inp-b').value = '';
+    document.getElementById('inp-a').placeholder = fmt==='HEX' ? 'e.g. 1A' : fmt==='DEC' ? 'e.g. 26' : 'e.g. 00011010';
+    document.getElementById('inp-b').placeholder = fmt==='HEX' ? 'e.g. 0E' : fmt==='DEC' ? 'e.g. 14' : 'e.g. 00001110';
+  }
+
+  function parseInput(val) {
+    val = val.trim().toUpperCase().replace(/H$/, '');
+    if (currentFmt === 'HEX') return parseInt(val, 16);
+    if (currentFmt === 'DEC') return parseInt(val, 10);
+    if (currentFmt === 'BIN') return parseInt(val, 2);
+    return NaN;
+  }
+
+  function toHex(n) { return (n & 0xFF).toString(16).toUpperCase().padStart(2, '0') + 'H'; }
+  function toBin(n) { return (n & 0xFF).toString(2).padStart(8, '0'); }
+
+  function updatePreview() {
+    const a = parseInput(document.getElementById('inp-a').value || '0');
+    const b = parseInput(document.getElementById('inp-b').value || '0');
+    if (!isNaN(a) && !isNaN(b)) buildInstructions(a, b, false);
+  }
+
+  function buildInstructions(val1, val2, execute) {
+    const op = currentOp;
+    const mvi1 = val1 & 0xFF;
+    const mvi2 = val2 & 0xFF;
+
+    instructions = [
+      {
+        addr: '2000H', mnemonic: 'MVI', operand: `B, ${toHex(mvi1)}`,
+        comment: `; Load ${toHex(mvi1)} into B`,
+        action: () => { setReg('B', mvi1); advPC(2); log(`MVI B, ${toHex(mvi1)} → B = ${toHex(mvi1)}`, 'ok'); }
+      },
+      {
+        addr: '2002H', mnemonic: 'MVI', operand: `C, ${toHex(mvi2)}`,
+        comment: `; Load ${toHex(mvi2)} into C`,
+        action: () => { setReg('C', mvi2); advPC(2); log(`MVI C, ${toHex(mvi2)} → C = ${toHex(mvi2)}`, 'ok'); }
+      },
+      {
+        addr: '2004H', mnemonic: 'MOV', operand: 'A, B',
+        comment: '; A ← B',
+        action: () => { setReg('A', registers.B); advPC(1); log(`MOV A, B → A = ${toHex(registers.B)}`, 'ok'); }
+      },
+      op === 'ADD'
+        ? {
+            addr: '2005H', mnemonic: 'ADD', operand: 'C',
+            comment: '; A ← A + C',
+            action: () => { doAdd(); advPC(1); }
+          }
+        : {
+            addr: '2005H', mnemonic: 'SUB', operand: 'C',
+            comment: '; A ← A - C',
+            action: () => { doSub(); advPC(1); }
+          },
+      {
+        addr: '2006H', mnemonic: 'HLT', operand: '',
+        comment: '; Halt',
+        action: () => { advPC(1); log('HLT — Execution complete.', 'info'); showResult(); }
+      }
+    ];
+
+    renderAsm();
+    if (execute) {
+      currentStep = 0;
+      resetRegisters();
+    }
+  }
+
+  function resetRegisters() {
+    registers = { A:0, B:0, C:0, D:0, E:0, H:0, L:0, PC:0x2000, SP:0xFF00 };
+    flags = { S:0, Z:0, AC:0, P:0, CY:0 };
+    updateAllDisplays();
+    document.getElementById('result-val').textContent = '--';
+    document.getElementById('result-val').className = 'result-value';
+    document.getElementById('result-multi').style.display = 'none';
+  }
+
+  function advPC(n) {
+    registers.PC += n;
+    document.getElementById('reg-PC').textContent = registers.PC.toString(16).toUpperCase().padStart(4,'0') + 'H';
+  }
+
+  function setReg(r, v) {
+    registers[r] = v & 0xFF;
+    const el = document.getElementById('reg-' + r);
+    if (el) {
+      el.textContent = toHex(registers[r]);
+      el.classList.remove('changed');
+      void el.offsetWidth;
+      el.classList.add('changed');
+      setTimeout(() => el.classList.remove('changed'), 1200);
+    }
+  }
+
+  function setFlag(f, v) {
+    flags[f] = v;
+    const el = document.getElementById('flag-' + f);
+    if (el) {
+      el.textContent = v;
+      el.classList.toggle('set', v === 1);
+      if (v === 1) setTimeout(() => el.classList.remove('set'), 2000);
+    }
+  }
+
+  function doAdd() {
+    const a = registers.A, c = registers.C;
+    const sum = a + c;
+    const result = sum & 0xFF;
+    setReg('A', result);
+    setFlag('CY', sum > 0xFF ? 1 : 0);
+    setFlag('Z', result === 0 ? 1 : 0);
+    setFlag('S', (result & 0x80) ? 1 : 0);
+    setFlag('AC', ((a & 0x0F) + (c & 0x0F)) > 0x0F ? 1 : 0);
+    setFlag('P', parityOf(result));
+    log(`ADD C → ${toHex(a)} + ${toHex(c)} = ${toHex(result)}${flags.CY ? ' [CARRY]' : ''}`, 'ok');
+  }
+
+  function doSub() {
+    const a = registers.A, c = registers.C;
+    const diff = a - c;
+    const result = diff & 0xFF;
+    setReg('A', result);
+    setFlag('CY', diff < 0 ? 1 : 0);
+    setFlag('Z', result === 0 ? 1 : 0);
+    setFlag('S', (result & 0x80) ? 1 : 0);
+    setFlag('AC', (a & 0x0F) < (c & 0x0F) ? 1 : 0);
+    setFlag('P', parityOf(result));
+    log(`SUB C → ${toHex(a)} - ${toHex(c)} = ${toHex(result)}${diff < 0 ? ' [BORROW]' : ''}`, 'ok');
+  }
+
+  function parityOf(n) {
+    let bits = 0;
+    for (let i = 0; i < 8; i++) if ((n >> i) & 1) bits++;
+    return bits % 2 === 0 ? 1 : 0;
+  }
+
+  function showResult() {
+    const r = registers.A;
+    document.getElementById('result-val').textContent = toHex(r);
+    document.getElementById('result-val').className = 'result-value';
+    document.getElementById('res-dec').textContent = r;
+    document.getElementById('res-hex').textContent = r.toString(16).toUpperCase().padStart(2,'0') + 'H';
+    document.getElementById('res-bin').textContent = toBin(r);
+    document.getElementById('result-multi').style.display = 'flex';
+  }
+
+  function renderAsm() {
+    const d = document.getElementById('asm-display');
+    if (!instructions.length) return;
+    d.innerHTML = instructions.map((ins, i) => `
+      <div class="asm-line" id="asm-line-${i}">
+        <span class="pc-arrow" id="arr-${i}"></span>
+        <span class="asm-addr">${ins.addr}</span>
+        <span class="asm-mnemonic">${ins.mnemonic}</span>
+        <span class="asm-operand">${ins.operand}</span>
+        <span class="asm-comment">${ins.comment}</span>
+      </div>
+    `).join('');
+    highlightStep(0);
+  }
+
+  function highlightStep(idx) {
+    instructions.forEach((_, i) => {
+      const line = document.getElementById('asm-line-' + i);
+      const arr = document.getElementById('arr-' + i);
+      if (line) line.classList.toggle('executing', i === idx);
+      if (arr) arr.classList.toggle('visible', i === idx);
+    });
+  }
+
+  function runFull() {
+    const valA = parseInput(document.getElementById('inp-a').value);
+    const valB = parseInput(document.getElementById('inp-b').value);
+    if (isNaN(valA) || isNaN(valB)) {
+      log('ERROR: Invalid input value!', 'err');
+      document.getElementById('result-val').textContent = 'ERROR';
+      document.getElementById('result-val').className = 'result-value error';
+      return;
+    }
+    if (valA < 0 || valA > 255 || valB < 0 || valB > 255) {
+      log('ERROR: Values must be 8-bit (0–255)!', 'err');
+      document.getElementById('result-val').textContent = 'OVERFLOW';
+      document.getElementById('result-val').className = 'result-value error';
+      return;
+    }
+    clearLog();
+    log('Initializing 8085...', 'info');
+    buildInstructions(valA, valB, true);
+    currentStep = 0;
+    simRunning = true;
+    autoStep(0);
+  }
+
+  function autoStep(idx) {
+    if (idx >= instructions.length) { simRunning = false; return; }
+    highlightStep(idx);
+    setTimeout(() => {
+      instructions[idx].action();
+      currentStep = idx + 1;
+      autoStep(idx + 1);
+    }, 380);
+  }
+
+  function stepNext() {
+    if (!instructions.length) {
+      const valA = parseInput(document.getElementById('inp-a').value);
+      const valB = parseInput(document.getElementById('inp-b').value);
+      if (isNaN(valA) || isNaN(valB) || valA > 255 || valB > 255) {
+        log('Set valid inputs first.', 'err');
+        return;
+      }
+      clearLog();
+      buildInstructions(valA, valB, true);
+      currentStep = 0;
+      return;
+    }
+    if (currentStep >= instructions.length) {
+      log('Program halted. Press RESET to restart.', 'info');
+      return;
+    }
+    highlightStep(currentStep);
+    instructions[currentStep].action();
+    currentStep++;
+  }
+
+  function resetSim() {
+    currentStep = 0;
+    simRunning = false;
+    instructions = [];
+    registers = { A:0, B:0, C:0, D:0, E:0, H:0, L:0, PC:0x2000, SP:0xFF00 };
+    flags = { S:0, Z:0, AC:0, P:0, CY:0 };
+    updateAllDisplays();
+    document.getElementById('asm-display').innerHTML =
+      '<div style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">— Enter values and press EXECUTE —</div>';
+    document.getElementById('result-val').textContent = '--';
+    document.getElementById('result-val').className = 'result-value';
+    document.getElementById('result-multi').style.display = 'none';
+    clearLog();
+    log('8085 Reset. Ready.', 'info');
+  }
+
+  function updateAllDisplays() {
+    ['A','B','C','D','E','H','L'].forEach(r => {
+      const el = document.getElementById('reg-' + r);
+      if (el) el.textContent = toHex(registers[r]);
+    });
+    document.getElementById('reg-PC').textContent = registers.PC.toString(16).toUpperCase().padStart(4,'0') + 'H';
+    document.getElementById('reg-SP').textContent = registers.SP.toString(16).toUpperCase().padStart(4,'0') + 'H';
+    ['S','Z','AC','P','CY'].forEach(f => {
+      const el = document.getElementById('flag-' + f);
+      if (el) { el.textContent = flags[f]; el.classList.remove('set'); }
+    });
+  }
+
+  function log(msg, type = '') {
+    const area = document.getElementById('log-area');
+    const line = document.createElement('div');
+    line.className = 'log-line ' + type;
+    line.textContent = '> ' + msg;
+    area.appendChild(line);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function clearLog() {
+    document.getElementById('log-area').innerHTML = '';
+  }
+
+  // Init — show theory page first
+  setOp('ADD');
+</script>
+</body>
+</html>

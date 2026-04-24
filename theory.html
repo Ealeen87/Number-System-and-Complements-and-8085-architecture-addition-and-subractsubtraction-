@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theory | Computer Organization Simulator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Rajdhani:wght@400;500;600&display=swap');
+
+        
+        :root {
+            --bg: #0a0e2e;
+            --surface: #101640;
+            --surface2: #151a4d;
+            --cyan: #00e6ff;
+            --cyan-dim: #00bcd4;
+            --green: #00ffcc;
+            --purple: #7550b1;
+            --purple-light: #9b6de0;
+            --white: #e8eaf6;
+            --muted: #8892b0;
+            --border: rgba(0,230,255,0.25);
+            --glow: 0 0 18px rgba(0,230,255,0.35);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--bg);
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--white);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── GRID BACKGROUND ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,230,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,230,255,0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10,14,46,0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .nav-brand {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem;
+            color: var(--cyan);
+            letter-spacing: 1px;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid transparent;
+            transition: all 0.25s;
+        }
+
+        .nav-link:hover { color: var(--cyan); border-color: var(--border); }
+        .nav-link.active { color: var(--cyan); border-color: var(--cyan); background: rgba(0,230,255,0.08); }
+
+        .nav-cta {
+            background: var(--cyan);
+            color: #0a0e2e !important;
+            font-weight: 700 !important;
+            border-color: var(--cyan) !important;
+        }
+
+        .nav-cta:hover { background: var(--cyan-dim); }
+
+        /* ── HERO ── */
+        .hero {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 80px 24px 60px;
+            overflow: hidden;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: -40%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 400px;
+            background: radial-gradient(ellipse, rgba(117,80,177,0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 5px 18px;
+            border-radius: 30px;
+            margin-bottom: 24px;
+            background: rgba(0,230,255,0.07);
+        }
+
+        .hero h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            color: var(--cyan);
+            text-shadow: 0 0 30px rgba(0,230,255,0.4);
+            line-height: 1.2;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 span { color: var(--purple-light); }
+
+        .hero p {
+            color: var(--muted);
+            font-size: 1.1rem;
+            max-width: 560px;
+            margin: 0 auto 40px;
+            line-height: 1.7;
+        }
+
+        .hero-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--cyan), var(--cyan-dim));
+            color: #0a0e2e;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 14px 36px;
+            border-radius: 40px;
+            text-decoration: none;
+            box-shadow: 0 0 24px rgba(0,230,255,0.4);
+            transition: all 0.3s;
+        }
+
+        .hero-btn:hover { transform: translateY(-3px); box-shadow: 0 0 36px rgba(0,230,255,0.6); }
+
+        /* ── SECTIONS ── */
+        .section {
+            position: relative;
+            z-index: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.3rem;
+            color: var(--cyan);
+            text-align: center;
+            margin-bottom: 8px;
+            text-shadow: 0 0 12px rgba(0,230,255,0.3);
+        }
+
+        .section-sub {
+            text-align: center;
+            color: var(--muted);
+            font-size: 1rem;
+            margin-bottom: 40px;
+        }
+
+        .section-divider {
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            margin: 12px auto 36px;
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: linear-gradient(180deg, var(--cyan), var(--purple-light));
+            border-radius: 4px 0 0 4px;
+        }
+
+        .card:hover {
+            border-color: rgba(0,230,255,0.5);
+            box-shadow: var(--glow);
+            transform: translateY(-2px);
+        }
+
+        .card h3 {
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            color: var(--cyan);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card p {
+            color: var(--muted);
+            line-height: 1.75;
+            font-size: 1rem;
+        }
+
+        .card ul {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+        }
+
+        .card ul li {
+            color: var(--muted);
+            padding: 5px 0;
+            padding-left: 20px;
+            position: relative;
+            font-size: 0.97rem;
+            line-height: 1.6;
+        }
+
+        .card ul li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--cyan);
+            font-size: 0.75rem;
+            top: 7px;
+        }
+
+        /* ── SYSTEM GRID ── */
+        .systems-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .sys-tile {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px 18px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: default;
+        }
+
+        .sys-tile:hover {
+            border-color: var(--cyan);
+            box-shadow: var(--glow);
+            transform: translateY(-4px);
+        }
+
+        .sys-base {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.2rem;
+            color: var(--cyan);
+            line-height: 1;
+            margin-bottom: 6px;
+            text-shadow: 0 0 12px rgba(0,230,255,0.4);
+        }
+
+        .sys-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--white);
+            margin-bottom: 6px;
+        }
+
+        .sys-digits {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-family: 'Courier New', monospace;
+            background: rgba(0,230,255,0.06);
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        /* ── TABLE ── */
+        .table-wrap { overflow-x: auto; margin-top: 16px; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        thead tr {
+            background: linear-gradient(90deg, rgba(0,230,255,0.15), rgba(117,80,177,0.15));
+        }
+
+        th {
+            padding: 13px 16px;
+            color: var(--cyan);
+            font-family: 'Orbitron', monospace;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 11px 16px;
+            color: var(--muted);
+            border-bottom: 1px solid rgba(0,230,255,0.07);
+            font-family: 'Courier New', monospace;
+        }
+
+        tbody tr:hover { background: rgba(0,230,255,0.04); }
+
+        /* ── COMPLEMENT TILES ── */
+        .comp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .comp-tile {
+            background: var(--surface2);
+            border: 1px solid rgba(155,109,224,0.35);
+            border-radius: 12px;
+            padding: 22px 20px;
+            transition: all 0.3s;
+        }
+
+        .comp-tile:hover {
+            border-color: var(--purple-light);
+            box-shadow: 0 0 18px rgba(155,109,224,0.3);
+            transform: translateY(-3px);
+        }
+
+        .comp-tile h4 {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem;
+            color: var(--purple-light);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .comp-tile p {
+            color: var(--muted);
+            font-size: 0.92rem;
+            line-height: 1.65;
+        }
+
+        /* ── HIGHLIGHT BOX ── */
+        .highlight {
+            background: rgba(0,230,255,0.06);
+            border: 1px solid rgba(0,230,255,0.2);
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin: 14px 0;
+        }
+
+        .highlight.purple {
+            background: rgba(155,109,224,0.08);
+            border-color: rgba(155,109,224,0.3);
+        }
+
+        .highlight p { color: var(--white); font-size: 0.95rem; margin: 0; }
+
+        /* ── CODE BOX ── */
+        .code-box {
+            background: #060a1a;
+            border: 1px solid rgba(0,230,255,0.15);
+            border-radius: 10px;
+            padding: 18px 22px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #00ffcc;
+            line-height: 1.9;
+            margin: 14px 0;
+            overflow-x: auto;
+        }
+
+        .code-box .c { color: #4a6070; }
+        .code-box .k { color: #00e6ff; }
+
+        /* ── BADGE ── */
+        .badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        .badge-cyan { background: rgba(0,230,255,0.15); color: var(--cyan); }
+        .badge-purple { background: rgba(155,109,224,0.15); color: var(--purple-light); }
+        .badge-green { background: rgba(0,255,204,0.12); color: var(--green); }
+
+        /* ── TWO COLUMNS ── */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+        /* ── CTA ── */
+        .cta-section {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 60px 24px 80px;
+            background: linear-gradient(180deg, transparent, rgba(117,80,177,0.08));
+        }
+
+        .cta-section h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.5rem;
+            color: var(--white);
+            margin-bottom: 12px;
+        }
+
+        .cta-section p { color: var(--muted); margin-bottom: 32px; font-size: 1.05rem; }
+
+        .cta-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--cyan), #00a8c0);
+            color: #0a0e2e;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 16px 48px;
+            border-radius: 40px;
+            text-decoration: none;
+            box-shadow: 0 0 30px rgba(0,230,255,0.45);
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 0 50px rgba(0,230,255,0.65);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 24px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        /* ── SCROLL REVEAL ── */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.55s ease, transform 0.55s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <a href="#" class="nav-brand">⚡ CO–SIM</a>
+    <div class="nav-links">
+        <a href="#number-systems" class="nav-link">Number Systems</a>
+        <a href="#complements" class="nav-link">Complements</a>
+        <a href="simulator.html" class="nav-link nav-cta">Launch Simulator →</a>
+    </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+    <div class="hero-tag">Computer Organization · Theory</div>
+    <h1>Number Systems<br/><span>&amp; Complements</span></h1>
+    <p>How numbers are represented, converted, and how complements simplify arithmetic in every CPU.</p>
+    <a href="#number-systems" class="hero-btn">Start Learning ↓</a>
+</div>
+
+<!-- ══════════════════════════════ NUMBER SYSTEMS ══════════════════════════════ -->
+<section class="section" id="number-systems">
+
+    <p class="section-title">Number Systems</p>
+    <p class="section-sub">The languages computers use to count, store, and communicate.</p>
+    <div class="section-divider"></div>
+
+    <!-- What is a number system -->
+    <div class="card reveal">
+        <h3>📖 What is a Number System?</h3>
+        <p>A <strong style="color:var(--white)">number system</strong> is a mathematical framework that uses a consistent set of symbols and rules to represent quantities. It defines how numbers are written, read, and interpreted — essentially the alphabet used for counting and calculation.</p>
+        <p style="margin-top:10px;"></p>
+    </div>
+    <!-- 4 Types -->
+    <p style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:18px; font-weight:600; letter-spacing:1px; text-transform:uppercase;">The Four Core Systems</p>
+    <div class="systems-grid reveal">
+        <div class="sys-tile">
+            <div class="sys-base">2</div>
+            <div class="sys-name">Binary</div>
+            <span class="sys-digits">Digits: 0, 1</span>
+        </div>
+        <div class="sys-tile">
+            <div class="sys-base">8</div>
+            <div class="sys-name">Octal</div>
+            <span class="sys-digits">Digits: 0 – 7</span>
+        </div>
+        <div class="sys-tile">
+            <div class="sys-base">10</div>
+            <div class="sys-name">Decimal</div>
+            <span class="sys-digits">Digits: 0 – 9</span>
+        </div>
+        <div class="sys-tile">
+            <div class="sys-base">16</div>
+            <div class="sys-name">Hexadecimal</div>
+            <span class="sys-digits">Digits: 0–9, A–F</span>
+        </div>
+    </div>
+
+    <!-- Binary deep dive -->
+    <div class="card reveal">
+        <h3>💻 Binary System <span class="badge badge-cyan">Base 2</span></h3>
+        <p>The native language of all digital computers. Only two digits — <code style="color:var(--green)">0</code> and <code style="color:var(--green)">1</code> — matching the two voltage levels in electronic circuits.</p>
+        <ul>
+            <li>Each <code>0</code> or <code>1</code> is called a <strong style="color:var(--white)">bit</strong> (binary digit).</li>
+            <li>A group of <strong style="color:var(--white)">4 bits</strong> is a <em>nibble</em>; <strong style="color:var(--white)">8 bits</strong> is a <em>byte</em>.</li>
+            <li>8-bit unsigned range: 0 to 255 (2⁸ = 256 unique values).</li>
+            <li>Binary logic is extremely resistant to electrical noise and errors.</li>
+        </ul>
+    </div>
+
+    <!-- Octal & Hex side by side -->
+    <div class="two-col reveal">
+        <div class="card" style="margin-bottom:0;">
+            <h3>8️⃣ Octal <span class="badge badge-cyan">Base 8</span></h3>
+            <p>Uses digits 0–7. Each octal digit maps directly to exactly <strong style="color:var(--white)">3 binary bits</strong> — a compact shorthand for binary.</p>
+            <div class="code-box" style="font-size:0.8rem;">
+Binary:  <span class="k">110 101 011</span>
+Octal:     <span class="k">6   5   3</span>  → 653₈
+            </div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+            <h3>🔡 Hex <span class="badge badge-purple">Base 16</span></h3>
+            <p>Uses 0–9 then A–F (A=10 … F=15). Each hex digit maps to exactly <strong style="color:var(--white)">4 binary bits</strong> — used in memory addresses &amp; web colors.</p>
+            <div class="code-box" style="font-size:0.8rem;">
+Binary:  <span class="k">1011 0101</span>
+Hex:       <span class="k">  B    5</span>  → B5₁₆
+            </div>
+        </div>
+    </div>
+
+    <!-- Decimal -->
+    <div class="card reveal" style="margin-top:18px;">
+        <h3>Decimal System <span class="badge badge-green">Base 10</span></h3>
+        <p>The system humans use naturally, based on powers of 10. Although computers don't work internally in decimal, all human-facing input/output is displayed as decimal. CPUs use <strong style="color:var(--white)">BCD (Binary-Coded Decimal)</strong> circuits for decimal arithmetic.</p>
+    </div>
+
+    <!-- Conversion table -->
+    <div class="card reveal">
+        <h3>Equivalent Values: Decimal 0 – 15</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Decimal</th><th>Binary</th><th>Octal</th><th>Hexadecimal</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>0</td><td>0000</td><td>0</td><td>0</td></tr>
+                    <tr><td>1</td><td>0001</td><td>1</td><td>1</td></tr>
+                    <tr><td>2</td><td>0010</td><td>2</td><td>2</td></tr>
+                    <tr><td>3</td><td>0011</td><td>3</td><td>3</td></tr>
+                    <tr><td>4</td><td>0100</td><td>4</td><td>4</td></tr>
+                    <tr><td>5</td><td>0101</td><td>5</td><td>5</td></tr>
+                    <tr><td>6</td><td>0110</td><td>6</td><td>6</td></tr>
+                    <tr><td>7</td><td>0111</td><td>7</td><td>7</td></tr>
+                    <tr><td>8</td><td>1000</td><td>10</td><td>8</td></tr>
+                    <tr><td>9</td><td>1001</td><td>11</td><td>9</td></tr>
+                    <tr><td>10</td><td>1010</td><td>12</td><td>A</td></tr>
+                    <tr><td>11</td><td>1011</td><td>13</td><td>B</td></tr>
+                    <tr><td>12</td><td>1100</td><td>14</td><td>C</td></tr>
+                    <tr><td>13</td><td>1101</td><td>15</td><td>D</td></tr>
+                    <tr><td>14</td><td>1110</td><td>16</td><td>E</td></tr>
+                    <tr><td>15</td><td>1111</td><td>17</td><td>F</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Conversion rules -->
+    <div class="card reveal">
+        <h3>Conversion Methods — Quick Reference</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>From</th><th>To</th><th>Method</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Decimal</td><td>Binary</td><td>Divide repeatedly by 2 · read remainders upward</td></tr>
+                    <tr><td>Decimal</td><td>Octal</td><td>Divide repeatedly by 8 · read remainders upward</td></tr>
+                    <tr><td>Decimal</td><td>Hex</td><td>Divide repeatedly by 16 · use A–F for 10–15</td></tr>
+                    <tr><td>Binary</td><td>Decimal</td><td>Sum: each bit × 2^position</td></tr>
+                    <tr><td>Binary</td><td>Octal</td><td>Group bits in 3s from right</td></tr>
+                    <tr><td>Binary</td><td>Hex</td><td>Group bits in 4s from right</td></tr>
+                    <tr><td>Octal</td><td>Binary</td><td>Expand each digit to its 3-bit binary</td></tr>
+                    <tr><td>Hex</td><td>Binary</td><td>Expand each digit to its 4-bit binary</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+<!-- ══════════════════════════════ COMPLEMENTS ══════════════════════════════ -->
+<section class="section" id="complements">
+
+    <p class="section-title">Complements</p>
+    <p class="section-sub">The elegant trick that turns subtraction into addition — inside every CPU on earth.</p>
+    <div class="section-divider"></div>
+
+    <!-- What are complements -->
+    <div class="card reveal">
+        <h3>🔄 What are Complements?</h3>
+        <p>A <strong style="color:var(--white)">complement</strong> of a number is a value derived from it with respect to a fixed base. Complements let computers perform subtraction using <em>only addition circuits</em>, massively simplifying hardware.</p>
+        <ul>
+            <li>Simplify subtraction by converting it to addition.</li>
+            <li>Represent negative numbers in binary (signed integers).</li>
+            <li>Reduce circuit complexity in CPUs and ALUs.</li>
+            <li>TCP/IP network checksums use 1's complement sums for error detection.</li>
+        </ul>
+    </div>
+
+    <!-- Types overview grid -->
+    <div class="comp-grid reveal">
+        <div class="comp-tile">
+            <h4>1's Complement</h4>
+            <p>Diminished radix complement of binary. Flip every bit: 0→1 and 1→0. Simple but has two zeros.</p>
+        </div>
+        <div class="comp-tile">
+            <h4>2's Complement</h4>
+            <p>Radix complement of binary. The universal standard for signed integers in all modern CPUs and languages.</p>
+        </div>
+        <div class="comp-tile">
+            <h4>9's Complement</h4>
+            <p>Diminished radix complement of decimal. Subtract each digit from 9. Easy to compute mentally.</p>
+        </div>
+        <div class="comp-tile">
+            <h4>10's Complement</h4>
+            <p>Radix complement of decimal. 9's complement + 1. Used to perform decimal subtraction via addition.</p>
+        </div>
+    </div>
+
+    <!-- 1's complement -->
+    <div class="card reveal">
+        <h3>1's Complement <span class="badge badge-cyan">Binary</span></h3>
+        <p>Obtained by inverting <em>every</em> bit of the binary number.</p>
+        <div class="code-box">
+Formula:  1's complement = (2ⁿ − 1) − N
+
+Original:  <span class="k">0 1 0 0 1 1 0 1</span>
+1's Comp:  <span class="k">1 0 1 1 0 0 1 0</span>   ← every bit flipped
+        </div>
+        <ul>
+            <li>The 1's complement of a 1's complement gives back the original.</li>
+            <li><strong style="color:var(--white)">Drawback:</strong> Two representations of zero (00000000 and 11111111).</li>
+            <li>MSB = 0 means positive; MSB = 1 means negative.</li>
+            <li>Subtraction requires an <strong style="color:var(--white)">end-around carry</strong> (carry added back to LSB).</li>
+        </ul>
+    </div>
+
+    <!-- 2's complement -->
+    <div class="card reveal">
+        <h3>2's Complement <span class="badge badge-green">The Standard</span></h3>
+        <p>The universally adopted method for signed integers — used by every modern CPU and programming language.</p>
+        <div class="code-box">
+<span class="c">/* Method: 1's complement + 1 */</span>
+Original:  <span class="k">0 1 0 0 1 1 0 1</span>
+1's Comp:  <span class="k">1 0 1 1 0 0 1 0</span>   ← flip bits
+Add 1:                             <span class="k">+ 1</span>
+2's Comp:  <span class="k">1 0 1 1 0 0 1 1</span>   ← result
+        </div>
+        <ul>
+            <li><strong style="color:var(--white)">Unique zero:</strong> Only one representation of 0.</li>
+            <li><strong style="color:var(--white)">No end-around carry:</strong> Carry-out is simply discarded.</li>
+            <li>Same hardware circuit handles both addition and subtraction.</li>
+            <li>8-bit range: −128 to +127 (asymmetric by 1).</li>
+        </ul>
+    </div>
+
+    <!-- 9's & 10's -->
+    <div class="two-col reveal">
+        <div class="card" style="margin-bottom:0;">
+            <h3>9's Complement <span class="badge badge-cyan">Decimal</span></h3>
+            <p>Subtract each decimal digit from 9.</p>
+            <div class="code-box" style="font-size:0.82rem;">
+Formula: (10ⁿ − 1) − N
+
+Number:     <span class="k">4 6 2 3</span>
+9 − digit:  5 3 7 6
+9's Comp:   <span class="k">5 3 7 6</span>
+            </div>
+            <p style="margin-top:8px; font-size:0.9rem; color:var(--muted);">Has two zeros like 1's complement. Subtraction requires end-around carry.</p>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+            <h3>10's Complement <span class="badge badge-purple">Decimal</span></h3>
+            <p>9's complement + 1. Eliminates double-zero.</p>
+            <div class="code-box" style="font-size:0.82rem;">
+Formula: 10ⁿ − N
+
+9's Comp of 4623 = 5376
+10's Comp = 5376 + 1 = <span class="k">5377</span>
+            </div>
+            <p style="margin-top:8px; font-size:0.9rem; color:var(--muted);">Any carry-out in subtraction is simply discarded — no end-around carry needed.</p>
+        </div>
+    </div>
+<!-- CTA -->
+<div class="cta-section">
+    <h2>Theory Complete — Time to Simulate! ⚡</h2>
+    <p>You've covered number systems, bases, radix, all complement types, and how they're used. Now try the live simulator yourself.</p>
+    <a href="simulator.html" class="cta-btn">Open Simulator →</a>
+</div>
+
+<footer>
+    Computer Organization Simulator · Theory Edition &nbsp;|&nbsp; Designed by Ealeen, Heer, Moksha, Tisha ❤️
+</footer>
+
+<script>
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver((entries) => {
+        entries.forEach((e, i) => {
+            if (e.isIntersecting) {
+                setTimeout(() => e.target.classList.add('visible'), i * 60);
+                io.unobserve(e.target);
+            }
+        });
+    }, { threshold: 0.1 });
+    reveals.forEach(r => io.observe(r));
+
+    // Nav active link highlight
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link[href^="#"]');
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(s => {
+            if (window.scrollY >= s.offsetTop - 100) current = s.id;
+        });
+        navLinks.forEach(a => {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+        });
+    });
+
+</script>
+
+</body>
+</html>

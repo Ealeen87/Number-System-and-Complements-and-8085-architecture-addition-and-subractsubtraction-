@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Computer Organization Simulator</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 14px 28px;
+            background-color: #0b0f2e;
+            border-bottom: 1px solid rgba(0,230,255,0.2);
+        }
+        .theory-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: transparent;
+            color: #00e6ff;
+            border: 1px solid #00e6ff;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-decoration: none;
+            letter-spacing: 0.5px;
+            transition: all 0.25s;
+        }
+        .theory-btn:hover {
+            background: rgba(0,230,255,0.12);
+            box-shadow: 0 0 16px rgba(0,230,255,0.3);
+        }
+        .top-title {
+            font-family: 'Courier New', monospace;
+            color: #00e6ff;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <a href="theory.html" class="theory-btn">← Theory</a>
+    <span class="top-title">⚡ CO–SIM · Simulator</span>
+</div>
+
+<h1>Computer Organization Simulator</h1>
+
+<div class="box">
+    <h2>Decimal Converter</h2>
+    <input type="number" id="decimal" placeholder="Enter Decimal Number">
+    <button onclick="convertFromDecimal()">Convert</button>
+    <p id="Binary" class="result"></p>
+    <p id="Octal" class="result"></p>
+    <p id="Hex" class="result"></p>
+</div>
+
+<div class="box">
+    <h2>Binary Converter</h2>
+    <input type="text" id="BinaryInput" placeholder="Enter Binary Number">
+    <button onclick="convertFromBinary()">Convert</button>
+    <p id="DecimalResult" class="result"></p>
+    <p id="OctalResult" class="result"></p>
+    <p id="HexResult" class="result"></p>
+</div>
+
+<div class="box">
+    <h2>Octal Converter</h2>
+    <input type="text" id="OctalInput" placeholder="Enter Octal Number">
+    <button onclick="convertFromOctal()">Convert</button>
+    <p id="binaryResult" class="result"></p>
+    <p id="decimalResult" class="result"></p>
+    <p id="hexResult" class="result"></p>
+</div>
+
+<div class="box">
+    <h2>Hexadecimal Converter</h2>
+    <input type="text" id="HexInput" placeholder="Enter Hexadecimal Number">
+    <button onclick="convertFromHex()">Convert</button>
+    <p id="Binaryresult" class="result"></p>
+    <p id="Octalresult" class="result"></p>
+    <p id="Decimalresult" class="result"></p>
+</div>
+
+<div class="box">
+    <h2>Binary Complements</h2>
+    <input type="text" id="binaryInput" placeholder="Enter Binary Number">
+    <button onclick="onesComplement()">1's Complement</button>
+    <button onclick="twosComplement()">2's Complement</button>
+    <p id="ones" class="result"></p>
+    <p id="twos" class="result"></p>
+    <input type="number" id="decimalInput" placeholder="Enter Decimal Number">
+    <button onclick="ninesComplement()">9's Complement</button>
+    <button onclick="tensComplement()">10's Complement</button>
+    <p id="nines" class="result"></p>
+    <p id="tens" class="result"></p>
+</div>
+
+<footer>
+    Designed by Ealeen, Heer, Moksha, Tisha ❤️
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
